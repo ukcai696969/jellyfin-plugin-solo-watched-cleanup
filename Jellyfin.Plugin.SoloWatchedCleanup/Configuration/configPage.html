@@ -179,23 +179,72 @@
                 .addEventListener('click', function() {
                 var out = document.querySelector('#PendingList');
                 out.textContent = 'Scanning…';
-                ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('Plugins/SoloWatchedCleanup/Refresh') }).then(function (items) {
+
+                // Jellyfin's ApiClient.ajax only parses the response body as
+                // JSON when dataType is 'json'. Without it the promise
+                // resolves to the raw response text (a string), which has no
+                // .map() — that was the "items.map is not a function" error.
+                // Normalise defensively anyway: accept a string (parse it),
+                // a bare array, or a wrapper object ({ items: [...] } /
+                // { data: [...] }), and accept both camelCase and PascalCase
+                // property names, since Jellyfin serialises with PascalCase.
+                function pick(obj, camel, pascal) {
+                    if (obj == null) { return undefined; }
+                    if (obj[camel] !== undefined) { return obj[camel]; }
+                    return obj[pascal];
+                }
+
+                function normaliseItems(response) {
+                    var value = response;
+                    if (typeof value === 'string') {
+                        var trimmed = value.trim();
+                        if (trimmed === '') { return []; }
+                        try {
+                            value = JSON.parse(trimmed);
+                        } catch (e) {
+                            throw new Error('Server returned text that is not JSON: ' + trimmed.slice(0, 200));
+                        }
+                    }
+                    if (Array.isArray(value)) { return value; }
+                    if (value && Array.isArray(value.items)) { return value.items; }
+                    if (value && Array.isArray(value.data)) { return value.data; }
+                    if (value && Array.isArray(value.Items)) { return value.Items; }
+                    if (value && Array.isArray(value.Data)) { return value.Data; }
+                    if (value && typeof value === 'object') {
+                        throw new Error('Server returned an object, not a list: ' + JSON.stringify(value).slice(0, 200));
+                    }
+                    throw new Error('Server returned an unexpected response (' + typeof value + ')');
+                }
+
+                ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('Plugins/SoloWatchedCleanup/Refresh'), dataType: 'json' }).then(function (response) {
+                    var items = normaliseItems(response);
                     if (!items || items.length === 0) {
                         out.textContent = 'Nothing is about to be deleted.';
                         return;
                     }
                     out.textContent = items.map(function (i) {
-                        var line = (i.readyToDelete ? '[READY] ' : '[BLOCKED] ') + i.kind + ' — ' + i.name + ' (' + i.path + '), last watched ' + i.lastPlayedDate;
-                        if (i.hasTorrent) {
-                            line += ', torrent: ' + i.torrentName + ' (ratio ' + i.seedRatio + ', seeded ' + Math.round((i.seedTimeSeconds || 0) / 3600) + 'h)';
+                        var readyToDelete = pick(i, 'readyToDelete', 'ReadyToDelete');
+                        var kind = pick(i, 'kind', 'Kind');
+                        var name = pick(i, 'name', 'Name');
+                        var path = pick(i, 'path', 'Path');
+                        var lastPlayedDate = pick(i, 'lastPlayedDate', 'LastPlayedDate');
+                        var hasTorrent = pick(i, 'hasTorrent', 'HasTorrent');
+                        var torrentName = pick(i, 'torrentName', 'TorrentName');
+                        var seedRatio = pick(i, 'seedRatio', 'SeedRatio');
+                        var seedTimeSeconds = pick(i, 'seedTimeSeconds', 'SeedTimeSeconds');
+                        var blockedReason = pick(i, 'blockedReason', 'BlockedReason');
+                        var line = (readyToDelete ? '[READY] ' : '[BLOCKED] ') + kind + ' — ' + name + ' (' + path + '), last watched ' + lastPlayedDate;
+                        if (hasTorrent) {
+                            line += ', torrent: ' + torrentName + ' (ratio ' + seedRatio + ', seeded ' + Math.round((seedTimeSeconds || 0) / 3600) + 'h)';
                         }
-                        if (i.blockedReason) {
-                            line += ' — ' + i.blockedReason;
+                        if (blockedReason) {
+                            line += ' — ' + blockedReason;
                         }
                         return line;
                     }).join('\n');
                 }).catch(function (err) {
-                    out.textContent = 'Could not load the list: ' + err;
+                    var message = (err && err.message) || (err && err.error) || err;
+                    out.textContent = 'Could not load the list: ' + message;
                 });
             });
         </script>

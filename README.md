@@ -60,7 +60,7 @@ The seeding rule is **ratio OR time** — either one passing is enough. Set both
 Built against **Jellyfin 12.4.0 / .NET 10** (target ABI `12.4.0.0`). It will show as unsupported on older Jellyfin versions.
 
 1. Build it (see below) or grab the release zip.
-2. Copy `Jellyfin.Plugin.SoloWatchedCleanup.dll` and `meta.json` into a folder named `SoloWatchedCleanup` inside Jellyfin's plugins directory (in the Docker setup: the `plugins` folder under Jellyfin's config/data directory).
+2. Copy `Jellyfin.Plugin.SoloWatchedCleanup.dll` and `meta.json` into a folder named `SoloWatchedCleanup_1.0.0.0` inside Jellyfin's plugins directory (in the Docker setup: the `plugins` folder under Jellyfin's config/data directory — e.g. `/srv/jellyfin/plugins/SoloWatchedCleanup_1.0.0.0/`). The folder name must include the version (`_1.0.0.0`); that is the layout Jellyfin's plugin loader expects.
 3. Restart Jellyfin.
 4. Go to Dashboard → Plugins → Solo Watched Cleanup, fill in the settings above, and **leave dry-run on** for the first few runs while you check the log / pending list.
 5. When happy, turn dry-run off. The task runs daily at 03:00, or press ▶ Run Now on the scheduled task.

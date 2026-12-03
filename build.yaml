@@ -1,0 +1,22 @@
+---
+name: "Solo Watched Cleanup"
+guid: "f340750d-8524-43c5-a691-9244856b812a"
+version: "1.0.0.0"
+targetAbi: "12.4.0.0"
+framework: "net10.0"
+overview: "Deletes watched episodes and movies after a retention period, unmonitors them in Sonarr/Radarr and removes the torrent from qBittorrent once the seeding rule is met."
+description: >
+  Built for a solo Jellyfin server. Once a day (03:00) it finds episodes watched
+  more than 14 days ago and movies watched more than 30 days ago, then for each
+  one: unmonitors the episode in Sonarr (or the movie in Radarr) so it is never
+  re-downloaded, removes the torrent from qBittorrent once the seeding rule is
+  met (ratio or seeding time), and deletes the item from Jellyfin.
+  Unwatched and favourited items are never deleted. Dry-run mode is on by
+  default and only logs what would be deleted. The "about to be deleted" list
+  is available on the plugin config page and via the plugin API.
+category: "General"
+owner: "ukcai696969"
+artifacts:
+- "Jellyfin.Plugin.SoloWatchedCleanup.dll"
+changelog: >
+  Initial release.

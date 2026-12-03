@@ -1,0 +1,15 @@
+## Visual Studio / .NET
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+## Build outputs
+*.dll
+*.pdb
+*.zip
+
+## OS
+.DS_Store
+Thumbs.db
